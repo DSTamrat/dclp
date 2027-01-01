@@ -1,0 +1,1176 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DC DLCP Data Scientist (CS-1560-12) Interactive Command Center</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-navy: #0B132B;
+      --bg-panel: #1C2541;
+      --bg-card: #16203A;
+      --bg-card-alt: #0F1A34;
+      --accent-cyan: #5BC0BE;
+      --accent-blue: #3A86FF;
+      --accent-gold: #F4D35E;
+      --accent-coral: #EE6C4D;
+      --accent-mint: #6FFFE9;
+      --text-main: #E6ECF5;
+      --text-muted: #9FB0C9;
+      --border-subtle: rgba(91, 192, 190, 0.25);
+      --drawer-width: 400px;
+      --sidebar-width: 310px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background-color: var(--bg-navy);
+      color: var(--text-main);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 64px;
+      background: rgba(11, 19, 43, 0.96);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      z-index: 1000;
+      backdrop-filter: blur(8px);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .brand-map-badge {
+      height: 44px;
+      width: auto;
+      border-radius: 6px;
+      border: 1px solid var(--accent-cyan);
+      background: #FFFFFF;
+      padding: 2px;
+      object-fit: contain;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      display: block;
+    }
+
+    .brand-text h1 { font-size: 1.05rem; font-weight: 700; color: #FFFFFF; }
+    .brand-text p { font-size: 0.76rem; color: var(--text-muted); }
+
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+    .download-btn {
+      background: rgba(244, 211, 94, 0.16);
+      color: var(--accent-gold);
+      border: 1px solid rgba(244, 211, 94, 0.55);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .download-btn:hover { background: rgba(244, 211, 94, 0.28); }
+
+    .guide-toggle-btn {
+      background: linear-gradient(135deg, var(--accent-cyan), #46A29F);
+      color: #081022;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: var(--sidebar-width) 1fr;
+      margin-top: 64px;
+      min-height: calc(100vh - 64px);
+      margin-right: 0;
+      transition: margin-right 0.32s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    body.guide-open .workspace { margin-right: var(--drawer-width); }
+
+    .sidebar {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border-subtle);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .sidebar-card {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 15px;
+    }
+
+    .sidebar label {
+      display: block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--accent-cyan);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .wh-select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--accent-cyan);
+      background: #0B132B;
+      color: #FFFFFF;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .selector-hint { margin-top: 8px; font-size: 0.76rem; color: var(--text-muted); }
+
+    /* ===== Vertical Data Pipeline (Sidebar Red Box) ===== */
+    .pipeline-card {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 14px 12px 16px;
+    }
+
+    .pipeline-subtitle {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: -4px;
+      margin-bottom: 12px;
+    }
+
+    .pipeline-layout {
+      display: grid;
+      grid-template-columns: 1fr 22px;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .pipeline-main-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pipeline-node {
+      width: 100%;
+      border-radius: 9px;
+      padding: 9px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .pipeline-node:hover {
+      transform: translateX(2px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
+    }
+
+    .pipeline-icon {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: rgba(7, 13, 29, 0.45);
+    }
+
+    .pipeline-text strong {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      line-height: 1.2;
+    }
+
+    .pipeline-text span {
+      display: block;
+      font-size: 0.69rem;
+      color: rgba(230, 236, 245, 0.82);
+      line-height: 1.25;
+      margin-top: 2px;
+    }
+
+    .stage-sources {
+      background: linear-gradient(135deg, rgba(72, 169, 254, 0.28), rgba(37, 99, 235, 0.18));
+      border-color: rgba(114, 194, 255, 0.55);
+    }
+    .stage-ingestion {
+      background: linear-gradient(135deg, rgba(91, 192, 190, 0.3), rgba(20, 184, 166, 0.18));
+      border-color: rgba(111, 255, 233, 0.5);
+    }
+    .stage-transform {
+      background: linear-gradient(135deg, rgba(251, 146, 60, 0.28), rgba(238, 108, 77, 0.2));
+      border-color: rgba(253, 186, 116, 0.55);
+    }
+    .stage-warehouse {
+      background: linear-gradient(135deg, rgba(216, 112, 235, 0.28), rgba(168, 85, 247, 0.2));
+      border-color: rgba(233, 168, 255, 0.55);
+    }
+    .stage-analytics {
+      background: linear-gradient(135deg, rgba(110, 231, 183, 0.26), rgba(34, 197, 94, 0.18));
+      border-color: rgba(134, 239, 172, 0.55);
+    }
+
+    .pipeline-arrow {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 18px;
+    }
+
+    .pipeline-orch-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .orch-top-offset {
+      height: 72px;
+      flex-shrink: 0;
+    }
+
+    .orch-span {
+      flex: 1;
+      background: linear-gradient(180deg, rgba(203, 213, 225, 0.22), rgba(91, 192, 190, 0.2));
+      border: 1px solid rgba(226, 232, 240, 0.38);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .orch-span span {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: #F1F5F9;
+      user-select: none;
+    }
+
+    .main-content {
+      padding: 24px 28px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .thinklab-stage {
+      background: linear-gradient(135deg, #0D1936 0%, #162447 55%, #0C152C 100%);
+      border: 1px solid rgba(91, 192, 190, 0.45);
+      border-radius: 14px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: minmax(280px, 440px) 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .video-frame {
+      position: relative;
+      background: #050914;
+      border: 1px solid rgba(91, 192, 190, 0.5);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .video-frame video {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 248px;
+      object-fit: cover;
+      background: #050914;
+    }
+
+    .video-fallback-bar {
+      display: none;
+      padding: 10px 12px;
+      background: rgba(238, 108, 77, 0.15);
+      border-top: 1px solid rgba(238, 108, 77, 0.45);
+      font-size: 0.78rem;
+      color: #FFD7CC;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .video-fallback-bar.visible { display: flex; }
+
+    .file-pick-btn {
+      background: var(--accent-gold);
+      color: #081022;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-weight: 700;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .thinklab-status { display: flex; flex-direction: column; gap: 10px; }
+    .thinklab-brand { font-size: 0.88rem; font-weight: 800; color: var(--accent-mint); letter-spacing: 0.3px; }
+
+    .thought-callout {
+      background: rgba(7, 13, 29, 0.85);
+      border: 1px solid rgba(91, 192, 190, 0.35);
+      border-left: 4px solid var(--accent-gold);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      color: #FFF4CC;
+      font-weight: 600;
+    }
+
+    .thinklab-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .mini-metric {
+      background: rgba(28, 37, 65, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .mini-metric span { display: block; font-size: 0.7rem; color: var(--text-muted); }
+    .mini-metric strong { font-size: 0.96rem; color: var(--accent-mint); }
+
+    .hero-banner {
+      background: linear-gradient(135deg, #1C2541 0%, #102042 100%);
+      border: 1px solid var(--border-subtle);
+      border-left: 5px solid var(--accent-cyan);
+      border-radius: 12px;
+      padding: 20px 24px;
+    }
+
+    .wh-tag {
+      display: inline-block;
+      background: rgba(244, 211, 94, 0.16);
+      color: var(--accent-gold);
+      border: 1px solid rgba(244, 211, 94, 0.45);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      margin-bottom: 8px;
+    }
+
+    .hero-banner h2 { font-size: 1.45rem; color: #FFFFFF; margin-bottom: 6px; }
+    .hero-banner p { color: var(--text-muted); font-size: 0.94rem; max-width: 780px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+    .kpi-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 15px 16px; }
+    .kpi-label { font-size: 0.74rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .kpi-value { font-size: 1.5rem; font-weight: 800; color: var(--accent-mint); margin: 4px 0; }
+    .kpi-sub { font-size: 0.78rem; color: var(--accent-gold); }
+
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 20px; }
+    .card h3 { font-size: 1.02rem; color: var(--accent-cyan); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .card p, .card li { font-size: 0.91rem; color: var(--text-main); }
+
+    .tech-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .tech-badge { background: rgba(58, 134, 255, 0.16); border: 1px solid rgba(58, 134, 255, 0.45); color: #A9C9FF; font-size: 0.76rem; font-weight: 600; padding: 4px 10px; border-radius: 6px; }
+
+    .plain-formula { background: rgba(244, 211, 94, 0.08); border: 1px solid rgba(244, 211, 94, 0.35); border-radius: 8px; padding: 14px; font-size: 0.95rem; font-weight: 600; color: #FFF4CC; margin-bottom: 12px; }
+
+    .code-block { background: #070C1B; border: 1px solid rgba(91, 192, 190, 0.3); border-radius: 8px; padding: 14px; font-family: "Cascadia Code", "Fira Code", Consolas, monospace; font-size: 0.8rem; color: #D6E4FF; overflow-x: auto; white-space: pre; line-height: 1.5; }
+    .code-tabs { display: flex; gap: 6px; }
+    .code-tab { background: #0B132B; border: 1px solid var(--border-subtle); color: var(--text-muted); padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+    .code-tab.active { background: var(--accent-cyan); color: #081022; border-color: var(--accent-cyan); }
+
+    .chart-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .info-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; background: rgba(91, 192, 190, 0.14); border: 1px solid var(--accent-cyan); color: var(--accent-mint); padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; cursor: help; }
+    .info-chip .chip-tooltip { visibility: hidden; opacity: 0; position: absolute; right: 0; top: 130%; width: 310px; background: #070C1B; color: #E6ECF5; border: 1px solid var(--accent-cyan); border-radius: 8px; padding: 12px; font-size: 0.79rem; font-weight: 400; line-height: 1.45; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55); z-index: 50; transition: opacity 0.2s ease; }
+    .info-chip:hover .chip-tooltip, .info-chip:focus .chip-tooltip { visibility: visible; opacity: 1; }
+    .chart-wrap { position: relative; height: 330px; width: 100%; }
+    .chart-caption { margin-top: 10px; font-size: 0.84rem; color: var(--text-muted); background: rgba(11, 19, 43, 0.65); border-left: 3px solid var(--accent-gold); padding: 8px 12px; border-radius: 4px; }
+
+    .user-guide-drawer { position: fixed; top: 64px; right: 0; width: var(--drawer-width); height: calc(100vh - 64px); background: #101933; border-left: 2px solid var(--accent-cyan); box-shadow: -8px 0 30px rgba(0, 0, 0, 0.45); transform: translateX(100%); transition: transform 0.32s cubic-bezier(0.25, 0.8, 0.25, 1); z-index: 950; overflow-y: auto; padding: 20px; }
+    body.guide-open .user-guide-drawer { transform: translateX(0); }
+    .drawer-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-subtle); padding-bottom: 12px; margin-bottom: 16px; }
+    .drawer-header h2 { font-size: 1.05rem; color: var(--accent-cyan); }
+    .close-drawer-btn { background: rgba(238, 108, 77, 0.16); color: var(--accent-coral); border: 1px solid rgba(238, 108, 77, 0.5); border-radius: 6px; padding: 5px 10px; font-weight: 700; cursor: pointer; }
+    .guide-section { background: var(--bg-card); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 13px 14px; margin-bottom: 12px; }
+    .guide-section h4 { font-size: 0.84rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--accent-gold); margin-bottom: 6px; }
+    .guide-section p, .guide-section li { font-size: 0.83rem; color: var(--text-main); }
+    .guide-section ol, .guide-section ul { padding-left: 18px; display: grid; gap: 6px; }
+    .footer-note { text-align: center; font-size: 0.78rem; color: var(--text-muted); padding-top: 8px; }
+
+    @media (max-width: 1120px) { .thinklab-stage { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+      body.guide-open .workspace { margin-right: 0; }
+      .user-guide-drawer { width: 100%; max-width: 400px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img
+        src="DC-Map.jpeg"
+        alt="District of Columbia Ward Boundary Map"
+        class="brand-map-badge"
+        title="District of Columbia Ward Boundary Map"
+      />
+      <div class="brand-text">
+        <h1>DC DLCP Data Scientist Analytical Command Center</h1>
+        <p>Office of Information Systems • Job ID 34022 • Interactive WH-Question Showcase</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="downloadHtmlBtn" class="download-btn" type="button">
+        <span>⬇️</span> <span>Download HTML</span>
+      </button>
+      <button id="guideToggleBtn" class="guide-toggle-btn" aria-expanded="false" aria-controls="userGuideDrawer">
+        <span>📘</span> <span id="guideToggleLabel">Open User Guide</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace" id="mainWorkspace">
+    <aside class="sidebar">
+      <div class="sidebar-card">
+        <label for="whDropdown">DLCP WH-Question Selector</label>
+        <select id="whDropdown" class="wh-select">
+          <option value="who">WHO — High-Risk Entities &amp; Stakeholders</option>
+          <option value="what">WHAT — Patterns, Quality &amp; Bottlenecks</option>
+          <option value="where">WHERE — Geographic Hotspots &amp; Sources</option>
+          <option value="when">WHEN — Permit Surges &amp; Inspection Cycles</option>
+          <option value="why">WHY — Root Causes &amp; Violation Drivers</option>
+          <option value="how">HOW — ETL Automation, ML &amp; ROI</option>
+          <option value="which">WHICH — Data Sources &amp; Model Tiers</option>
+          <option value="how_much">HOW MUCH — Backlog Cost &amp; Staffing Impact</option>
+        </select>
+        <p class="selector-hint">8 regulatory analytics questions mapped to CS-1560-12 duties.</p>
+      </div>
+
+      <div class="sidebar-card">
+        <label>Core Technology Stack</label>
+        <div class="tech-badges">
+          <span class="tech-badge">Python</span>
+          <span class="tech-badge">R</span>
+          <span class="tech-badge">SQL</span>
+          <span class="tech-badge">MS Power BI</span>
+          <span class="tech-badge">Tableau</span>
+          <span class="tech-badge">MS Excel</span>
+          <span class="tech-badge">SDLC / ETL</span>
+        </div>
+      </div>
+
+      <!-- ===== Vertical End-to-End Data Pipeline ===== -->
+      <div class="pipeline-card" aria-label="End-to-End Data Pipeline">
+        <label>End-to-End Data Pipeline</label>
+        <p class="pipeline-subtitle">Automated flow from raw DLCP feeds to executive insights.</p>
+
+        <div class="pipeline-layout">
+          <div class="pipeline-main-col">
+            <!-- 1. Data Sources -->
+            <div class="pipeline-node stage-sources">
+              <div class="pipeline-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <path d="M6.5 14.5C4.57 14.5 3 12.93 3 11C3 9.25 4.28 7.8 5.96 7.54C6.53 5.5 8.39 4 10.6 4C13.25 4 15.4 6.15 15.4 8.8C15.4 9.02 15.38 9.23 15.35 9.44C16.84 9.75 18 11.07 18 12.65C18 14.45 16.55 15.9 14.75 15.9H6.5V14.5Z" fill="#93C5FD"/>
+                  <path d="M10.5 13V8M10.5 8L8.6 9.9M10.5 8L12.4 9.9" stroke="#0B132B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <rect x="4" y="17.5" width="7" height="3.5" rx="1" fill="#60A5FA"/>
+                  <rect x="13" y="17.5" width="7" height="3.5" rx="1" fill="#60A5FA"/>
+                </svg>
+              </div>
+              <div class="pipeline-text">
+                <strong>Data Sources</strong>
+                <span>Licensing DB, Corps, Logs &amp; Feeds</span>
+              </div>
+            </div>
+
+            <div class="pipeline-arrow">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M8 1V13M8 13L4 9M8 13L12 9" stroke="#93C5FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <!-- 2. Ingestion -->
+            <div class="pipeline-node stage-ingestion">
+              <div class="pipeline-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <path d="M4 7H20L14 14V19L10 21V14L4 7Z" fill="#6FFFE9" fill-opacity="0.88"/>
+                  <path d="M12 2V9M12 9L9.5 6.5M12 9L14.5 6.5" stroke="#5BC0BE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div class="pipeline-text">
+                <strong>Ingestion</strong>
+                <span>Batch &amp; Streaming Extract</span>
+              </div>
+            </div>
+
+            <div class="pipeline-arrow">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M8 1V13M8 13L4 9M8 13L12 9" stroke="#6FFFE9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <!-- 3. Transformation -->
+            <div class="pipeline-node stage-transform">
+              <div class="pipeline-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <circle cx="9.5" cy="10.5" r="4.2" fill="#FDBA74"/>
+                  <circle cx="9.5" cy="10.5" r="1.7" fill="#0B132B"/>
+                  <path d="M9.5 4.8V6M9.5 15V16.2M3.8 10.5H5M14 10.5H15.2M5.5 6.5L6.3 7.3M12.7 13.7L13.5 14.5M13.5 6.5L12.7 7.3M6.3 13.7L5.5 14.5" stroke="#FDBA74" stroke-width="1.7" stroke-linecap="round"/>
+                  <circle cx="16.5" cy="16.2" r="2.8" fill="#FB923C"/>
+                  <circle cx="16.5" cy="16.2" r="1.1" fill="#0B132B"/>
+                </svg>
+              </div>
+              <div class="pipeline-text">
+                <strong>Transformation</strong>
+                <span>Clean, Dedupe, SQL &amp; Python QA</span>
+              </div>
+            </div>
+
+            <div class="pipeline-arrow">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M8 1V13M8 13L4 9M8 13L12 9" stroke="#FDBA74" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <!-- 4. Data Warehouse -->
+            <div class="pipeline-node stage-warehouse">
+              <div class="pipeline-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <ellipse cx="12" cy="6" rx="7" ry="2.6" fill="#E879F9"/>
+                  <path d="M5 6V10.5C5 11.94 8.13 13.1 12 13.1C15.87 13.1 19 11.94 19 10.5V6" fill="#C084FC" fill-opacity="0.85"/>
+                  <path d="M5 10.5V14.8C5 16.24 8.13 17.4 12 17.4C15.87 17.4 19 16.24 19 14.8V10.5" fill="#A855F7" fill-opacity="0.85"/>
+                  <path d="M5 14.8V18.5C5 19.94 8.13 21.1 12 21.1C15.87 21.1 19 19.94 19 18.5V14.8" fill="#9333EA" fill-opacity="0.9"/>
+                  <circle cx="16.2" cy="10.2" r="0.9" fill="#FFF"/>
+                  <circle cx="16.2" cy="14.4" r="0.9" fill="#FFF"/>
+                  <circle cx="16.2" cy="18.3" r="0.9" fill="#FFF"/>
+                </svg>
+              </div>
+              <div class="pipeline-text">
+                <strong>Data Warehouse</strong>
+                <span>Curated Tables, Views &amp; Lineage</span>
+              </div>
+            </div>
+
+            <div class="pipeline-arrow">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M8 1V13M8 13L4 9M8 13L12 9" stroke="#E879F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <!-- 5. Analytics & Visualization -->
+            <div class="pipeline-node stage-analytics">
+              <div class="pipeline-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <path d="M4 19.5H20" stroke="#86EFAC" stroke-width="1.8" stroke-linecap="round"/>
+                  <rect x="5.5" y="13" width="3" height="6" rx="0.8" fill="#86EFAC"/>
+                  <rect x="10.5" y="10" width="3" height="9" rx="0.8" fill="#4ADE80"/>
+                  <rect x="15.5" y="12" width="3" height="7" rx="0.8" fill="#86EFAC"/>
+                  <path d="M5.5 9.5L9.5 6.5L13 8.2L18.5 4.2M18.5 4.2H15.5M18.5 4.2V7" stroke="#BBF7D0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div class="pipeline-text">
+                <strong>Analytics &amp; Visualization</strong>
+                <span>KPIs, Risk Models &amp; BI Dashboards</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right-side Vertical Orchestration Bar -->
+          <div class="pipeline-orch-col" aria-label="Orchestration Layer">
+            <div class="orch-top-offset"></div>
+            <div class="orch-span" title="Orchestration spans Ingestion, Transformation, Data Warehouse, and Analytics &amp; Visualization">
+              <span>Orchestration</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <section class="thinklab-stage" aria-label="ThinkLab Animated Video Stage">
+        <div class="video-frame">
+          <video
+            id="thinklabVideo"
+            src="video_1.mp4"
+            autoplay
+            loop
+            muted
+            playsinline
+            preload="auto"
+            controls
+            data-video-link="video_1.mp4"
+          ></video>
+          <div id="videoFallbackBar" class="video-fallback-bar">
+            <span>Upload <strong>video_1.mp4</strong> to your Netlify folder alongside <code>index.html</code>, or pick a local file:</span>
+            <input id="videoFileInput" type="file" accept="video/*" style="display:none" />
+            <button id="videoPickBtn" class="file-pick-btn" type="button">Load Video Clip</button>
+          </div>
+        </div>
+
+        <div class="thinklab-status">
+          <div class="thinklab-brand">ThinkLab • Turning Data into Actionable Insights</div>
+          <div class="thought-callout" id="thoughtBubble">
+            Active Focus: Who poses the highest compliance risk in DC right now?
+          </div>
+          <div class="thinklab-metrics" id="thinklabMiniMetrics"></div>
+        </div>
+      </section>
+
+      <section class="hero-banner">
+        <div>
+          <span class="wh-tag" id="whTag">WH DIMENSION: WHO</span>
+          <h2 id="whTitle">Who poses the highest compliance risk &amp; who needs insight?</h2>
+          <p id="whSubtitle"></p>
+        </div>
+      </section>
+
+      <section class="kpi-grid" id="kpiGrid"></section>
+
+      <section class="two-col">
+        <article class="card">
+          <h3><span>1. DLCP Context</span></h3>
+          <p id="plainEnglishText"></p>
+        </article>
+        <article class="card">
+          <h3><span>2. How the Data Scientist Addresses It</span></h3>
+          <p id="dsApproachText"></p>
+          <div class="tech-badges" id="dsTechBadges"></div>
+        </article>
+      </section>
+
+      <section class="two-col">
+        <article class="card">
+          <h3><span>3.Mathematical Formula (Non-Technical)</span></h3>
+          <div class="plain-formula" id="plainFormulaBox"></div>
+          <p id="plainFormulaExplain"></p>
+        </article>
+        <article class="card">
+          <h3>
+            <span>4. Programmatic Formula (Commented Code)</span>
+            <span class="code-tabs">
+              <button class="code-tab active" data-lang="sql">SQL</button>
+              <button class="code-tab" data-lang="python">Python</button>
+              <button class="code-tab" data-lang="excel">Excel</button>
+            </span>
+          </h3>
+          <div class="code-block" id="codeOutput"></div>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="chart-header">
+          <h3 id="chartTitle">5. Synthetic Data Visualization</h3>
+          <div class="info-chip" tabindex="0">
+            <span>ℹ️ About This Graph &amp; What It Means</span>
+            <div class="chip-tooltip" id="graphInfoTooltip"></div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="mainChart"></canvas>
+        </div>
+        <div class="chart-caption" id="chartCaption"></div>
+      </section>
+
+      <div class="footer-note">
+        Developed by Data Scientist Tamrat Workineh • Synthetic Demonstration Data Only • Zero Restricted/PII Records
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== Updated User Guide Drawer ===== -->
+  <aside id="userGuideDrawer" class="user-guide-drawer" aria-label="User Guide">
+    <div class="drawer-header">
+      <h2>📘 Project User Guide</h2>
+      <button id="closeDrawerBtn" class="close-drawer-btn">✕ Close</button>
+    </div>
+
+    <div class="guide-section">
+      <h4>Project Title</h4>
+      <p><strong>DC DLCP Data Science Interactive WH-Question Analytical Command Center</strong></p>
+    </div>
+
+    <div class="guide-section">
+      <h4>About the Author</h4>
+      <p><strong> Tamrat Workineh </strong> — Data Scientist, Performance Analytics &amp; AI/Cybersecurity Professional (M.Sc. in Data Science, UMBC; D.Sc. Candidate at Capitol Technology University) with 9+ years of experience across federal, healthcare, and public-sector analytics, SQL/Python engineering, BI storytelling, and responsible AI governance.</p>
+    </div>
+
+    <div class="guide-section">
+      <h4>Inspiration as a Showcase</h4>
+      <p>Inspired directly by <strong>DC Department of Licensing and Consumer Protection (DLCP) Job ID 34022</strong>, this app translates dense government job duties into a live, inspectable executive decision tool—proving how a CS-1560-12 Data Scientist bridges raw regulatory records and non-technical leadership decisions.</p>
+    </div>
+
+    <div class="guide-section">
+      <h4>Project Objective</h4>
+      <p>To demonstrate end-to-end analytical capability across all six core WH questions (Who, What, Where, When, Why, How) using plain-English explanations, transparent math, production-ready SQL/Python/Excel code, and interactive synthetic visualizations.</p>
+    </div>
+
+    <div class="guide-section">
+      <h4>What End Users Learn by Interacting</h4>
+      <ul>
+        <li>How regulatory questions become measurable KPIs and predictive scores.</li>
+        <li>How a plain-language formula maps cleanly into SQL, Python, and Excel.</li>
+        <li>How to interpret charts accurately—including what each metric means for staffing, compliance, and consumer protection.</li>
+      </ul>
+    </div>
+
+    <div class="guide-section">
+      <h4>Step-by-Step Walkthrough</h4>
+      <ol>
+        <li><strong>Select a WH Question:</strong> Use the left-hand dropdown or quick-filter pills to switch between WHO, WHAT, WHERE, WHEN, WHY, and HOW.</li>
+        <li><strong>Read &amp; Approach:</strong> Review Cards 1 and 2 to see how DLCP operational needs connect to data science methods.</li>
+        <li><strong>Inspect Formulas:</strong> Compare the non-technical math formula in Card 3 with the commented SQL / Python / Excel tabs in Card 4.</li>
+        <li><strong>Hover the Visualization:</strong> Move your cursor over any bar, line, or point for dynamic data tooltips, or hover the <em>"ℹ️ About This Graph"</em> badge to see what the chart represents and what it means.</li>
+        <li><strong>Toggle This Guide:</strong> When this guide opens, the main dashboard smoothly shifts left; closing it expands the dashboard back to full width.</li>
+      </ol>
+    </div>
+
+    <div class="guide-section">
+      <h4>Deployment Note</h4>
+      <p>Include <strong>video_1.mp4</strong> and <strong>DC-Map.jpeg</strong> in the same folder as <code>index.html</code> when deploying to Netlify so autoplay, looping, and the DC map badge work seamlessly.</p>
+    </div>
+  </aside>
+
+  <script>
+    const dashboardData = {
+      who: {
+        tag: "WH DIMENSION: WHO",
+        title: "Who poses the highest compliance risk & who needs insight?",
+        subtitle: "Prioritizing consumer protection by scoring business entities and delivering tailored briefs to investigators, SMEs, and agency leadership.",
+        thought: "Active Focus: Who poses the highest compliance risk in DC right now?",
+        miniMetrics: [{ label: "Scored Entities", val: "1,420" }, { label: "High-Risk Tier", val: "8.3%" }, { label: "Audit Lift", val: "+38%" }],
+        kpis: [
+          { label: "Entities Scored (Synthetic)", value: "1,420", sub: "Active licenses & permits" },
+          { label: "High-Risk Tier Flagged", value: "118", sub: "8.3% of total pool" },
+          { label: "Top Stakeholder Groups", value: "4 Teams", sub: "Execs, Inspectors, IT, SMEs" },
+          { label: "Targeted Audit Lift", value: "+38%", sub: "vs. random inspection" }
+        ],
+        plainEnglish: " 'WHO' asks which licensees or permit holders carry the highest violation risk and which internal DLCP teams need clear reports.",
+        dsApproach: "Score entities using weighted complaint and inspection histories in SQL and Python, then surface ranked triage queues.",
+        tech: ["Python", "SQL", "Power BI", "Entity Resolution"],
+        plainFormula: "Risk Score = (Past Violations × 40%) + (Open Complaints × 35%) + (Months Since Last Inspection × 25%)",
+        plainFormulaExplain: "Weighted 0–100 triage score for prioritizing inspections.",
+        code: {
+          sql: "SELECT entity_id, ROUND((past_violations_norm * 0.40) + (open_complaints_norm * 0.35) + (overdue_months_norm * 0.25), 1) AS risk_score FROM dlcp_synthetic_compliance_view ORDER BY risk_score DESC;",
+          python: "df['risk_score'] = (df['past_violations_norm']*0.4 + df['open_complaints_norm']*0.35 + df['overdue_months_norm']*0.25).round(1)",
+          excel: "=ROUND((C2*0.40)+(D2*0.35)+(E2*0.25),1)"
+        },
+        chartTitle: "5. Synthetic Output: Average Risk Score by Business Category",
+        graphAbout: "Horizontal bar chart of average synthetic compliance risk scores across five categories.",
+        chartCaption: "Food & Beverage Vendors (78.4) and Used Auto Dealers (74.1) sit above the 70-point triage mark.",
+        chartConfig: {
+          type: "bar",
+          data: {
+            labels: ["Food & Beverage Vendors", "Used Auto Dealers", "Home Improvement Contractors", "Special Event Operators", "Professional Services"],
+            datasets: [{ label: "Avg. Risk Score (0–100)", data: [78.4, 74.1, 66.8, 59.2, 34.5], backgroundColor: ["#EE6C4D", "#F4D35E", "#3A86FF", "#5BC0BE", "#6FFFE9"], borderRadius: 6 }]
+          },
+          options: { indexAxis: "y", scales: { x: { min: 0, max: 100, ticks: { color: "#9FB0C9" } }, y: { ticks: { color: "#E6ECF5" } } } }
+        }
+      },
+      what: {
+        tag: "WH DIMENSION: WHAT",
+        title: "What patterns, data-quality gaps & operational bottlenecks exist?",
+        subtitle: "Auditing multi-source records to uncover defects before BI refresh.",
+        thought: "Active Focus: What gaps are hiding inside our licensing & complaint feeds?",
+        miniMetrics: [{ label: "Records Audited", val: "24.8K" }, { label: "DQ Score", val: "91.6%" }, { label: "Duplicates", val: "4.8%" }],
+        kpis: [
+          { label: "Records Audited", value: "24,800", sub: "Across 4 source systems" },
+          { label: "Composite Quality Score", value: "91.6%", sub: "Target: 95%" },
+          { label: "Duplicate Entity Rate", value: "4.8%", sub: "1,190 candidate merges" },
+          { label: "Missing Key Fields", value: "3.6%", sub: "Email/ZIP/NAICS gaps" }
+        ],
+        plainEnglish: "Checks completeness, validity, and uniqueness across licensing and complaint tables.",
+        dsApproach: "Run automated profiling checks before publishing dashboards.",
+        tech: ["SQL", "Python", "ETL QA"],
+        plainFormula: "DQ Score = (Complete + Valid + Unique) ÷ (3 × Total) × 100",
+        plainFormulaExplain: "Average of three data-hygiene checks.",
+        code: {
+          sql: "SELECT source_system, COUNT(*) AS rows_checked FROM dlcp_staging_records GROUP BY source_system;",
+          python: "dq_score = ((df['address'].notna().mean() + df['license_no'].notna().mean()) / 2) * 100",
+          excel: "=AVERAGE(B2:D2)"
+        },
+        chartTitle: "5. Synthetic Output: Data Quality Score by Source Format",
+        graphAbout: "Completeness, validity, and uniqueness across four feeds.",
+        chartCaption: "Email Complaint Logs trail core SQL tables on completeness.",
+        chartConfig: {
+          type: "bar",
+          data: {
+            labels: ["Core Licensing DB", "Corp Registration", "Excel Inspection Logs", "Email Complaint Logs"],
+            datasets: [{ label: "Completeness (%)", data: [96, 94, 88, 79], backgroundColor: "#5BC0BE", borderRadius: 4 }]
+          },
+          options: { scales: { y: { min: 60, max: 100, ticks: { color: "#9FB0C9" } }, x: { ticks: { color: "#E6ECF5" } } } }
+        }
+      },
+      where: {
+        tag: "WH DIMENSION: WHERE",
+        title: "Where do compliance hotspots & inspection demands cluster across DC?",
+        subtitle: "Normalizing violations per 100 active licenses across Wards 1–8.",
+        thought: "Active Focus: Where are violation rates highest per 100 DC businesses?",
+        miniMetrics: [{ label: "Wards Tracked", val: "1–8" }, { label: "Peak Rate", val: "Ward 8" }, { label: "Coverage Gaps", val: "2 Zones" }],
+        kpis: [
+          { label: "DC Wards Monitored", value: "Wards 1–8", sub: "100% synthetic coverage" },
+          { label: "Highest Violation Density", value: "Ward 7 & 8", sub: "Rate per 100 licenses" },
+          { label: "Highest Permit Volume", value: "Ward 2", sub: "Commercial hub" },
+          { label: "Coverage Gap Flagged", value: "2 Corridors", sub: "Targeted outreach" }
+        ],
+        plainEnglish: "Compares wards on a per-100-business basis so large downtown totals do not hide smaller corridors.",
+        dsApproach: "Join geocoded licenses with inspection outcomes by ward.",
+        tech: ["SQL", "GeoPandas", "Power BI"],
+        plainFormula: "Density = (Violations ÷ Active Licenses) × 100",
+        plainFormulaExplain: "Apples-to-apples neighborhood violation rate.",
+        code: {
+          sql: "SELECT ward, ROUND(COUNT(*) * 100.0 / NULLIF(COUNT(DISTINCT license_id), 0), 2) AS rate FROM dlcp_violations GROUP BY ward;",
+          python: "ward_rates = (df.groupby('ward')['violation_id'].count() / df.groupby('ward')['license_id'].nunique() * 100).round(2)",
+          excel: "=(B2/C2)*100"
+        },
+        chartTitle: "5. Synthetic Output: Violations per 100 Active Licenses by DC Ward",
+        graphAbout: "Normalized violation rates across Wards 1–8.",
+        chartCaption: "Wards 8 (14.2) and 7 (12.9) lead normalized density.",
+        chartConfig: {
+          type: "bar",
+          data: {
+            labels: ["Ward 1", "Ward 2", "Ward 3", "Ward 4", "Ward 5", "Ward 6", "Ward 7", "Ward 8"],
+            datasets: [{ label: "Violations per 100 Licenses", data: [9.4, 8.8, 5.1, 7.6, 10.5, 8.2, 12.9, 14.2], backgroundColor: "#5BC0BE", borderRadius: 5 }]
+          },
+          options: { scales: { y: { beginAtZero: true, ticks: { color: "#9FB0C9" } }, x: { ticks: { color: "#E6ECF5" } } } }
+        }
+      },
+      when: {
+        tag: "WH DIMENSION: WHEN",
+        title: "When do permit renewals, complaints & inspection backlogs surge?",
+        subtitle: "Seasonal demand tracking ahead of peak quarters.",
+        thought: "Active Focus: When will Q1–Q2 license renewals spike inspection queues?",
+        miniMetrics: [{ label: "Peak Month", val: "Mar / Sep" }, { label: "SLA Breach", val: "11.4%" }, { label: "Lead Time", val: "30 Days" }],
+        kpis: [
+          { label: "Peak Renewal Months", value: "Mar & Sep", sub: "+34% filing volume" },
+          { label: "Avg. Review Turnaround", value: "11.2 Days", sub: "Target: <= 10 days" },
+          { label: "Forecast Horizon", value: "2 Quarters", sub: "Rolling baseline" },
+          { label: "Peak Backlog Risk", value: "Late Q1", sub: "Pre-allocate reviewers" }
+        ],
+        plainEnglish: "Identifies calendar surges so staffing shifts happen before queues back up.",
+        dsApproach: "Rolling 12-month baselines with seasonal surge alerts.",
+        tech: ["SQL Windows", "Python", "Forecasting"],
+        plainFormula: "Surge Index = (Month Filings ÷ 12-Month Avg) × 100",
+        plainFormulaExplain: "Values over 100 indicate above-average filing pressure.",
+        code: {
+          sql: "SELECT DATE_TRUNC('month', filed_at) AS m, COUNT(*) AS filings FROM dlcp_permits GROUP BY 1 ORDER BY 1;",
+          python: "surge = (monthly['filings'] / monthly['filings'].rolling(12, min_periods=1).mean() * 100).round(1)",
+          excel: "=(B2/AVERAGE(B2:B13))*100"
+        },
+        chartTitle: "5. Synthetic Output: Monthly Permit Filings",
+        graphAbout: "Monthly filing volume across the calendar year.",
+        chartCaption: "March and September represent peak intake windows.",
+        chartConfig: {
+          type: "line",
+          data: {
+            labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+            datasets: [{ label: "Permit Filings", data: [3100, 3650, 4620, 3980, 3720, 3540, 3410, 3890, 4390, 3760, 3290, 3050], borderColor: "#5BC0BE", fill: true, tension: 0.35 }]
+          },
+          options: { scales: { y: { ticks: { color: "#9FB0C9" } }, x: { ticks: { color: "#E6ECF5" } } } }
+        }
+      },
+      why: {
+        tag: "WH DIMENSION: WHY",
+        title: "Why do certain licenses fail inspection or trigger repeat complaints?",
+        subtitle: "Separating paperwork omissions from compliance root causes.",
+        thought: "Active Focus: Why do contractor & food filings stall most often?",
+        miniMetrics: [{ label: "Top Driver", val: "Docs 36%" }, { label: "R² Explained", val: "0.71" }, { label: "Deflection", val: "-24%" }],
+        kpis: [
+          { label: "Primary Deficiency Share", value: "36%", sub: "Missing insurance/bonds" },
+          { label: "Model Explanatory Power", value: "0.71 R²", sub: "Baseline diagnostic" },
+          { label: "Repeat Complaint Factor", value: "2.8×", sub: "Prior open ticket" },
+          { label: "Guided Form Impact", value: "-24%", sub: "Projected drop" }
+        ],
+        plainEnglish: "Highlights preventable intake errors before inspections are dispatched.",
+        dsApproach: "Pareto deficiency breakdowns and feature-importance checks.",
+        tech: ["Python", "R", "Root-Cause Analysis"],
+        plainFormula: "Share (%) = (Cause Count ÷ Total Failures) × 100",
+        plainFormulaExplain: "Quantifies which fix removes the most rejections.",
+        code: {
+          sql: "SELECT deficiency_reason, COUNT(*) AS cnt FROM dlcp_inspection_outcomes GROUP BY 1 ORDER BY 2 DESC;",
+          python: "shares = df['deficiency_reason'].value_counts(normalize=True).mul(100).round(1)",
+          excel: "=B2/SUM($B$2:$B$6)"
+        },
+        chartTitle: "5. Synthetic Output: Root Causes Behind Deficient Filings",
+        graphAbout: "Share of deficiencies by root cause.",
+        chartCaption: "Missing insurance/bonds and expired credentials drive 60% of failures.",
+        chartConfig: {
+          type: "bar",
+          data: {
+            labels: ["Missing Insurance/Bond", "Expired Credentials", "Address Mismatch", "Unpaid Fee Delta", "Code Non-Compliance"],
+            datasets: [{ label: "Share (%)", data: [36, 24, 17, 13, 10], backgroundColor: "#F4D35E", borderRadius: 6 }]
+          },
+          options: { scales: { y: { beginAtZero: true, ticks: { color: "#9FB0C9" } }, x: { ticks: { color: "#E6ECF5" } } } }
+        }
+      },
+      how: {
+        tag: "WH DIMENSION: HOW",
+        title: "How should DLCP automate ETL, validate models & prove ROI?",
+        subtitle: "Reproducible pipelines with pre-publish quality gates.",
+        thought: "Active Focus: How much manual spreadsheet work can automated ETL replace?",
+        miniMetrics: [{ label: "Hours Saved/Mo", val: "145h" }, { label: "Pipeline Pass", val: "99.4%" }, { label: "Cycle Cut", val: "-52%" }],
+        kpis: [
+          { label: "Manual Prep Reclaimed", value: "145 hrs/mo", sub: "Automated ETL" },
+          { label: "Report Cycle Reduction", value: "-52%", sub: "Faster refreshes" },
+          { label: "Schema Check Pass Rate", value: "99.4%", sub: "SDLC gates" },
+          { label: "Reproducibility Score", value: "100%", sub: "Versioned SQL/Python" }
+        ],
+        plainEnglish: "Replaces manual CSV copy-pasting with tested scripts.",
+        dsApproach: "Assertions on row counts, uniqueness, and freshness.",
+        tech: ["SDLC", "Python ETL", "SQL Views"],
+        plainFormula: "Savings (%) = ((Manual − Automated) ÷ Manual) × 100",
+        plainFormulaExplain: "Measures net time reclaimed per cycle.",
+        code: {
+          sql: "CREATE OR REPLACE VIEW dlcp_exec_kpi_vw AS SELECT metric_name, metric_value FROM dlcp_curated_metrics;",
+          python: "assert curated_df['entity_id'].is_unique, 'Duplicate keys'",
+          excel: "=(B2-C2)/B2"
+        },
+        chartTitle: "5. Synthetic Output: Monthly Hours by Workflow Stage",
+        graphAbout: "Manual vs. automated hours across four stages.",
+        chartCaption: "Ingestion and deduplication capture the largest time savings.",
+        chartConfig: {
+          type: "bar",
+          data: {
+            labels: ["CSV Ingestion", "Deduplication", "QA Checks", "Executive Deck"],
+            datasets: [
+              { label: "Manual", data: [70, 62, 54, 48], backgroundColor: "#EE6C4D" },
+              { label: "Automated", data: [18, 16, 17, 38], backgroundColor: "#5BC0BE" }
+            ]
+          },
+          options: { scales: { y: { beginAtZero: true, ticks: { color: "#9FB0C9" } }, x: { ticks: { color: "#E6ECF5" } } } }
+        }
+      },
+      which: {
+        tag: "WH DIMENSION: WHICH",
+        title: "Which datasets, joins & analytical tiers fit each decision?",
+        subtitle: "Matching rules-based SQL with ML scoring where appropriate.",
+        thought: "Active Focus: Which tier answers this fast without over-engineering?",
+        miniMetrics: [{ label: "Active Sources", val: "5 Feeds" }, { label: "Match Rate", val: "94.2%" }, { label: "AUC Baseline", val: "0.84" }],
+        kpis: [
+          { label: "Integrated Feeds", value: "5 Sources", sub: "Authoritative lineage" },
+          { label: "Entity Link Precision", value: "94.2%", sub: "Deterministic + fuzzy" },
+          { label: "Triage Model ROC-AUC", value: "0.84", sub: "Holdout checked" },
+          { label: "Explainability Mode", value: "Tiered", sub: "Auditable first" }
+        ],
+        plainEnglish: "Pairs simple joins with ML ranking based on auditability needs.",
+        dsApproach: "Documented source-to-target lineage and confidence tiers.",
+        tech: ["SQL Lineage", "scikit-learn", "Governance"],
+        plainFormula: "Precision = True Positives ÷ (True Positives + False Positives)",
+        plainFormulaExplain: "Fraction of flagged cases that truly need review.",
+        code: {
+          sql: "SELECT match_method, ROUND(AVG(confidence_score), 3) AS avg_conf FROM dlcp_entity_xref GROUP BY 1;",
+          python: "precision = precision_score(y_true, y_pred)",
+          excel: "=B2/(B2+C2)"
+        },
+        chartTitle: "5. Synthetic Output: Match Readiness by Tier",
+        graphAbout: "Precision/readiness across four linking methods.",
+        chartCaption: "Exact license keys stay highest-trust for audits.",
+        chartConfig: {
+          type: "bar",
+          data: {
+            labels: ["FEIN / License Join", "Address + Ward Key", "Fuzzy Name Match", "ML Risk Ranker"],
+            datasets: [{ label: "Readiness (%)", data: [99, 93, 89, 84], backgroundColor: "#3A86FF", borderRadius: 6 }]
+          },
+          options: { scales: { y: { min: 60, max: 100, ticks: { color: "#9FB0C9" } }, x: { ticks: { color: "#E6ECF5" } } } }
+        }
+      },
+      how_much: {
+        tag: "WH DIMENSION: HOW MUCH",
+        title: "How much backlog, rework & staffing capacity is at stake?",
+        subtitle: "Translating queue aging into FTE capacity and rework savings.",
+        thought: "Active Focus: How much analyst capacity returns from a 25% triage cut?",
+        miniMetrics: [{ label: "Open Queue", val: "640" }, { label: "FTE Equivalent", val: "1.8 FTE" }, { label: "Avoided Rework", val: "29%" }],
+        kpis: [
+          { label: "Synthetic Open Queue", value: "640 cases", sub: "Pending review" },
+          { label: "Capacity Equivalent", value: "1.8 FTE", sub: "Annualized load" },
+          { label: "Avoidable Rework", value: "29%", sub: "Incomplete intake" },
+          { label: "Net Queue Reduction", value: "-185 cases", sub: "With pre-checks" }
+        ],
+        plainEnglish: "Converts case volume and handling minutes into FTE equivalents.",
+        dsApproach: "Workload sensitivity modeling for staffing and triage rules.",
+        tech: ["Python", "SQL Aging", "Capacity Models"],
+        plainFormula: "FTE Load = (Annual Cases × Avg. Hours) ÷ 2,080",
+        plainFormulaExplain: "Full-time equivalents required to clear annual volume.",
+        code: {
+          sql: "SELECT CASE WHEN age_days <= 7 THEN '0-7d' WHEN age_days <= 30 THEN '8-30d' ELSE '30d+' END AS bucket, COUNT(*) FROM dlcp_open_queue GROUP BY 1;",
+          python: "fte = (queue_df['cases'] * queue_df['avg_hours'] / 2080).round(2)",
+          excel: "=(B2*C2)/2080"
+        },
+        chartTitle: "5. Synthetic Output: Queue Volume by Aging Bucket",
+        graphAbout: "Baseline vs. post-triage case aging buckets.",
+        chartCaption: "Pre-checks trim 30d+ backlog cases by 58%.",
+        chartConfig: {
+          type: "bar",
+          data: {
+            labels: ["0–7 Days", "8–15 Days", "16–30 Days", "30+ Days"],
+            datasets: [
+              { label: "Baseline", data: [210, 145, 100, 185], backgroundColor: "#3A86FF" },
+              { label: "Target", data: [245, 130, 72, 78], backgroundColor: "#6FFFE9" }
+            ]
+          },
+          options: { scales: { y: { beginAtZero: true, ticks: { color: "#9FB0C9" } }, x: { ticks: { color: "#E6ECF5" } } } }
+        }
+      }
+    };
+
+    let currentKey = "who";
+    let currentLang = "sql";
+    let chartInstance = null;
+
+    const whDropdown = document.getElementById("whDropdown");
+    const codeTabs = document.querySelectorAll(".code-tab");
+    const downloadHtmlBtn = document.getElementById("downloadHtmlBtn");
+    const guideToggleBtn = document.getElementById("guideToggleBtn");
+    const closeDrawerBtn = document.getElementById("closeDrawerBtn");
+    const guideToggleLabel = document.getElementById("guideToggleLabel");
+    const thinklabVideo = document.getElementById("thinklabVideo");
+    const videoFallbackBar = document.getElementById("videoFallbackBar");
+    const videoFileInput = document.getElementById("videoFileInput");
+    const videoPickBtn = document.getElementById("videoPickBtn");
+
+    function ensureLoopingPlayback() {
+      thinklabVideo.loop = true;
+      thinklabVideo.muted = true;
+      const promise = thinklabVideo.play();
+      if (promise && typeof promise.catch === "function") {
+        promise.catch(() => {});
+      }
+    }
+
+    thinklabVideo.addEventListener("loadedmetadata", () => {
+      videoFallbackBar.classList.remove("visible");
+      ensureLoopingPlayback();
+    });
+    thinklabVideo.addEventListener("canplay", ensureLoopingPlayback);
+    thinklabVideo.addEventListener("ended", () => {
+      thinklabVideo.currentTime = 0;
+      ensureLoopingPlayback();
+    });
+    thinklabVideo.addEventListener("error", () => {
+      videoFallbackBar.classList.add("visible");
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) ensureLoopingPlayback();
+    });
+    window.addEventListener("pointerdown", ensureLoopingPlayback, { once: true });
+
+    videoPickBtn.addEventListener("click", () => videoFileInput.click());
+    videoFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      thinklabVideo.src = URL.createObjectURL(file);
+      videoFallbackBar.classList.remove("visible");
+      ensureLoopingPlayback();
+    });
+
+    downloadHtmlBtn.addEventListener("click", () => {
+      const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "index.html";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    function renderDashboard(key) {
+      currentKey = dashboardData[key] ? key : "who";
+      const item = dashboardData[currentKey];
+      whDropdown.value = currentKey;
+
+      document.getElementById("thoughtBubble").textContent = item.thought;
+      document.getElementById("thinklabMiniMetrics").innerHTML = item.miniMetrics.map(m =>
+        `<div class="mini-metric"><span>${m.label}</span><strong>${m.val}</strong></div>`
+      ).join("");
+
+      document.getElementById("whTag").textContent = item.tag;
+      document.getElementById("whTitle").textContent = item.title;
+      document.getElementById("whSubtitle").textContent = item.subtitle;
+
+      document.getElementById("kpiGrid").innerHTML = item.kpis.map(kpi =>
+        `<div class="kpi-card"><div class="kpi-label">${kpi.label}</div><div class="kpi-value">${kpi.value}</div><div class="kpi-sub">${kpi.sub}</div></div>`
+      ).join("");
+
+      document.getElementById("plainEnglishText").textContent = item.plainEnglish;
+      document.getElementById("dsApproachText").textContent = item.dsApproach;
+      document.getElementById("dsTechBadges").innerHTML = item.tech.map(t => `<span class="tech-badge">${t}</span>`).join("");
+
+      document.getElementById("plainFormulaBox").textContent = item.plainFormula;
+      document.getElementById("plainFormulaExplain").textContent = item.plainFormulaExplain;
+      document.getElementById("codeOutput").textContent = item.code[currentLang];
+
+      document.getElementById("chartTitle").textContent = item.chartTitle;
+      document.getElementById("graphInfoTooltip").textContent = item.graphAbout;
+      document.getElementById("chartCaption").textContent = item.chartCaption;
+
+      if (chartInstance) chartInstance.destroy();
+      const ctx = document.getElementById("mainChart").getContext("2d");
+      chartInstance = new Chart(ctx, {
+        type: item.chartConfig.type,
+        data: item.chartConfig.data,
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: "#E6ECF5" } } },
+          ...item.chartConfig.options
+        }
+      });
+    }
+
+    function setGuideOpen(isOpen) {
+      document.body.classList.toggle("guide-open", isOpen);
+      guideToggleBtn.setAttribute("aria-expanded", String(isOpen));
+      guideToggleLabel.textContent = isOpen ? "Close User Guide" : "Open User Guide";
+      setTimeout(() => { if (chartInstance) chartInstance.resize(); }, 340);
+    }
+
+    whDropdown.addEventListener("change", (e) => renderDashboard(e.target.value));
+    codeTabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        currentLang = tab.dataset.lang;
+        codeTabs.forEach(t => t.classList.toggle("active", t === tab));
+        document.getElementById("codeOutput").textContent = dashboardData[currentKey].code[currentLang];
+      });
+    });
+    guideToggleBtn.addEventListener("click", () => setGuideOpen(!document.body.classList.contains("guide-open")));
+    closeDrawerBtn.addEventListener("click", () => setGuideOpen(false));
+
+    renderDashboard("who");
+    ensureLoopingPlayback();
+  </script>
+</body>
+</html>
